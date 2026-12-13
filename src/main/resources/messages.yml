@@ -1,0 +1,22 @@
+# SpawnMusic mesajları (Kagawa Vanilla teması: mavi - beyaz)
+# Değişiklikten sonra /muzik reload çalıştırın.
+
+prefix: "&#2E8BFF&lᴍ&#62A8FF&lᴜ&#96C5FF&lᴢ&#CBE2FF&lɪ&#FFFFFF&lᴋ &8»"
+
+labels:
+  on: "ᴀᴄɪᴋ"
+  off: "ᴋᴀᴘᴀʟɪ"
+
+messages:
+  player-only: "&#FF5555ʙᴜ ᴋᴏᴍᴜᴛ ꜱᴀᴅᴇᴄᴇ ᴏʏᴜɴᴄᴜʟᴀʀ ɪᴄɪɴ."
+  no-permission: "&#FF5555ʙᴜ ᴋᴏᴍᴜᴛ ɪᴄɪɴ ʏᴇᴛᴋɪɴ ʏᴏᴋ."
+  enabled: "&#55FF55ᴍᴜᴢɪᴋ ᴀᴄɪʟᴅɪ."
+  disabled: "&#FF5555ᴍᴜᴢɪᴋ ᴋᴀᴘᴀᴛɪʟᴅɪ. &7ᴀᴄᴍᴀᴋ ɪᴄɪɴ /muzik ac"
+  volume-set: "&#55FF55ꜱᴇꜱ ꜱᴇᴠɪʏᴇꜱɪ &#FFFFFF%volume%&#55FF55 ʏᴀᴘɪʟᴅɪ."
+  bpm-set: "&#55FF55ʜɪᴢ &#FFFFFF%bpm%&#55FF55 ʏᴀᴘɪʟᴅɪ."
+  world-set: "&#55FF55ᴍᴜᴢɪᴋ ᴅᴜɴʏᴀꜱɪ &#FFFFFF%world%&#55FF55 ʏᴀᴘɪʟᴅɪ."
+  world-not-found: "&#FF5555ʙᴜ ɪꜱɪᴍᴅᴇ ʙɪʀ ᴅᴜɴʏᴀ ʙᴜʟᴜɴᴀᴍᴀᴅɪ."
+  invalid-number: "&#FF5555ɢᴇᴄᴇʀꜱɪᴢ ꜱᴀʏɪ. ᴀʀᴀʟɪᴋ: &#FFFFFF%range%"
+  reloaded: "&#55FF55ᴀʏᴀʀʟᴀʀ ʏᴇɴɪᴅᴇɴ ʏᴜᴋʟᴇɴᴅɪ."
+  status: "&#3FA9FFᴊɪɴɢʟᴇ ʙᴇʟʟꜱ &7- ᴅᴜɴʏᴀ: &#FFFFFF%world%&7, ꜱᴇꜱ: &#FFFFFF%volume%&7, ꜱᴇɴᴅᴇ: &#FFFFFF%state%"
+  help: "&#3FA9FF/muzik ac&7 / &#3FA9FF/muzik kapat &7- &#FFFFFFᴍᴜᴢɪɢɪ ᴋᴇɴᴅɪɴ ɪᴄɪɴ ᴀᴄ/ᴋᴀᴘᴀᴛ.\n&#3FA9FF/muzik ses <0-100> &7- &#FFFFFFꜱᴇꜱ ꜱᴇᴠɪʏᴇꜱɪ (ʏᴇᴛᴋɪʟɪ).\n&#3FA9FF/muzik hiz <60-200> &7- &#FFFFFFᴄᴀʟᴍᴀ ʜɪᴢɪ (ʏᴇᴛᴋɪʟɪ).\n&#3FA9FF/muzik dunya <ad> &7- &#FFFFFFᴍᴜᴢɪᴋ ᴅᴜɴʏᴀꜱɪ (ʏᴇᴛᴋɪʟɪ)."

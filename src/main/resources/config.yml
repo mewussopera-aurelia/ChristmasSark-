@@ -1,0 +1,21 @@
+# SpawnMusic ayarları
+# Şarkı: Jingle Bells nakaratı (nota bloğu sesleriyle). Değişiklikten sonra /muzik reload çalıştırın.
+# Ses seviyesini oyunda ayarlamak için: /muzik ses <0-100>
+
+settings:
+  # Müziğin çalacağı dünya (spawn dünyası)
+  world: "world"
+  # Ses seviyesi (0-100). Oyuncular ayrıca oyun içi "Plak/Nota Blokları" ses ayarından kısabilir.
+  volume: 50
+  # Hız (dakikadaki vuruş sayısı, 60-200)
+  bpm: 120
+  # Enstrüman: HARP, BELL, FLUTE, CHIME, GUITAR, PLING, XYLOPHONE, BIT, BANJO
+  instrument: "HARP"
+  # Üstüne yumuşak bir çan sesi ekler
+  bell-layer: true
+  # Notaları yarım ses kaydır (-6 ile 6 arası). Daha tiz/pes için.
+  transpose: 0
+  # 0 = tüm dünyada çalar. Sıfırdan büyükse sadece dünya spawn noktasına bu kadar blok yakında çalar.
+  radius: 0
+  # Şarkı bitince tekrar başlamadan önceki bekleme (saniye)
+  loop-pause-seconds: 10

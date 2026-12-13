@@ -1,0 +1,16 @@
+name: SpawnMusic
+version: '${project.version}'
+main: net.spawnmusic.SpawnMusic
+api-version: '1.21'
+folia-supported: true
+author: Kagawa Network
+description: Spawn dunyasinda Jingle Bells melodisi calar.
+commands:
+  muzik:
+    description: Spawn muzigini yonetir.
+    usage: /<command> [ac|kapat|ses|dunya|hiz|reload]
+    aliases: [music]
+permissions:
+  spawnmusic.admin:
+    description: Ses, dunya ve hiz ayari.
+    default: op
