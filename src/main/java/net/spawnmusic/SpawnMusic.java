@@ -1,4 +1,3 @@
-
 package net.spawnmusic;
 
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
@@ -37,48 +36,56 @@ public class SpawnMusic extends JavaPlugin implements TabExecutor {
             LegacyComponentSerializer.builder().character('&').hexColors().build();
 
     private static final String[] MELODIES = {
-            // 1 - Jingle Bells
+            // 1 - Jingle Bells (AYNEN KORUNDU)
             "E2 E2 E4 E2 E2 E4 E2 G2 C3 D1 E8 "
                     + "F2 F2 F3 F1 F2 E2 E2 E1 E1 E2 D2 D2 E2 D4 G4 "
                     + "E2 E2 E4 E2 E2 E4 E2 G2 C3 D1 E8 "
                     + "F2 F2 F3 F1 F2 E2 E2 E1 E1 G2 G2 F2 D2 C8",
 
-            // 2 - We Wish You a Merry Christmas
-            "G2 C2 C2 D2 C2 B2 A4 "
-                    + "A2 D2 D2 E2 D2 C2 B4 "
-                    + "B2 E2 E2 F2 E2 D2 C4 "
-                    + "A2 A2 B2 A2 G2 G4 "
-                    + "G2 C2 C2 D2 C2 B2 A4 "
-                    + "A2 D2 D2 E2 D2 C2 B4 "
-                    + "B2 E2 E2 F2 E2 D2 C4 "
-                    + "A2 A2 B2 A2 G2 G8",
+            // 2 - Silent Night
+            "G4 A2 G4 E8 "
+                    + "G4 A2 G4 E8 "
+                    + "D8 D8 B8 "
+                    + "C8 C8 G8 "
+                    + "A8 A8 C4 B2 A2 G4 "
+                    + "A2 G4 E8 "
+                    + "A2 G4 E8 "
+                    + "D8 D8 F4 D4 B8 "
+                    + "C8 E8 C4 G4 E4 G4 F4 D4 C8",
 
-            // 3 - Deck the Halls
-            "G2 F2 E2 D2 C2 D2 E2 C2 "
-                    + "D2 E2 F2 D2 E2 D2 C2 B2 "
-                    + "A2 B2 C2 A2 B2 C2 D2 B2 "
-                    + "C2 D2 E2 C2 D2 C2 B2 A2 "
-                    + "G2 F2 E2 D2 C2 D2 E2 C2 "
-                    + "D2 E2 F2 D2 E2 D2 C2 B2 "
-                    + "A2 B2 C2 A2 B2 C2 D2 B2 "
-                    + "C2 D2 E2 C2 D2 C2 B2 G4",
+            // 3 - Joy to the World
+            "C4 B2 A2 G2 F2 E2 D2 C8 "
+                    + "G2 A2 A2 B2 B2 C4 "
+                    + "C2 C2 B2 A2 A2 G4 "
+                    + "G2 G2 F2 E2 E2 D4 "
+                    + "D2 D2 C2 B2 B2 A4 "
+                    + "G2 G2 F2 E2 D2 C8",
 
-            // 4 - Carol of the Bells
-            "E2 D2 E2 C2 E2 D2 E2 C2 "
-                    + "E2 D2 E2 C2 E2 D2 E2 C2 "
-                    + "G2 F2 G2 E2 G2 F2 G2 E2 "
-                    + "G2 F2 G2 E2 G2 F2 G2 E2 "
-                    + "E2 D2 E2 C2 E2 D2 E2 C2 "
-                    + "E2 D2 E2 C2 E2 D2 E2 C2 "
-                    + "G2 F2 G2 E2 G2 F2 G2 E2 "
-                    + "G2 F2 G2 E2 G2 F2 G2 E4"
+            // 4 - O Christmas Tree
+            "G4 C2 C2 C4 D2 E2 E4 "
+                    + "E2 E2 E4 D2 E2 F2 G4 "
+                    + "G2 G2 G2 G2 A2 G2 F2 E2 "
+                    + "E2 E2 E2 E2 D2 E2 F2 D4 "
+                    + "G4 C2 C2 C4 D2 E2 E4 "
+                    + "E2 E2 E4 D2 E2 F2 G4",
+
+            // 5 - Dance of the Sugar Plum Fairy (sadeleştirilmiş)
+            "E2 E2 E2 B2 E2 G2 E2 D2 "
+                    + "C2 E2 G2 B2 E2 D2 C2 B2 "
+                    + "A2 C2 E2 A2 G2 E2 D2 C2 "
+                    + "B2 D2 F2 B2 A2 F2 E2 D2 "
+                    + "E2 G2 B2 E2 D2 B2 A2 G2 "
+                    + "F2 A2 C3 F2 E2 C2 B2 A2 "
+                    + "G2 B2 D3 G2 F2 D2 C2 B2 "
+                    + "E4 E4 B4 E8"
     };
 
     private static final String[] MUSIC_NAMES = {
             "Jingle Bells",
-            "We Wish You a Merry Christmas",
-            "Deck the Halls",
-            "Carol of the Bells"
+            "Silent Night",
+            "Joy to the World",
+            "O Christmas Tree",
+            "Dance of the Sugar Plum Fairy"
     };
 
     private static int noteIndex(char c) {
@@ -102,9 +109,9 @@ public class SpawnMusic extends JavaPlugin implements TabExecutor {
     private File dataFile;
     private ScheduledTask timer;
 
-    private final int[][] noteAtStep = new int[4][];
-    private final int[] totalSteps = new int[4];
-    private final long[] counters = new long[4];
+    private final int[][] noteAtStep = new int[5][];
+    private final int[] totalSteps = new int[5];
+    private final long[] counters = new long[5];
 
     private int pauseSteps;
 
@@ -279,7 +286,7 @@ public class SpawnMusic extends JavaPlugin implements TabExecutor {
                     UUID id = UUID.fromString(s);
                     int track = y.getInt("music." + s, 1);
 
-                    if (track >= 1 && track <= 4) {
+                    if (track >= 1 && track <= 5) {
                         selectedMusic.put(id, track);
                     }
                 } catch (IllegalArgumentException ex) {
@@ -316,7 +323,7 @@ public class SpawnMusic extends JavaPlugin implements TabExecutor {
     // ------------------------------------------------ muzik sistemi
 
     private void tick() {
-        for (int track = 1; track <= 4; track++) {
+        for (int track = 1; track <= 5; track++) {
             int index = track - 1;
             int cycle = totalSteps[index] + pauseSteps;
 
@@ -422,7 +429,7 @@ public class SpawnMusic extends JavaPlugin implements TabExecutor {
                 ? "" : args[0].toLowerCase(Locale.ROOT);
 
         switch (sub) {
-            case "1", "2", "3", "4" -> {
+            case "1", "2", "3", "4", "5" -> {
                 selectMusic(sender, Integer.parseInt(sub));
             }
 
@@ -524,7 +531,7 @@ public class SpawnMusic extends JavaPlugin implements TabExecutor {
                                 + MUSIC_NAMES[track - 1]));
 
                 sender.sendMessage(comp(
-                        "&#F6BD4D/muzik 1-4 &7| &#F6BD4D/muzik ac &7| &#D65F00/muzik kapat"));
+                        "&#F6BD4D/muzik 1-5 &7| &#F6BD4D/muzik ac &7| &#D65F00/muzik kapat"));
 
                 String[] lines = msg("messages.help").split("\n");
 
@@ -557,7 +564,7 @@ public class SpawnMusic extends JavaPlugin implements TabExecutor {
             String typed = args[0].toLowerCase(Locale.ROOT);
 
             List<String> options = new ArrayList<>(
-                    List.of("1", "2", "3", "4", "ac", "kapat"));
+                    List.of("1", "2", "3", "4", "5", "ac", "kapat"));
 
             if (sender.hasPermission("spawnmusic.admin")) {
                 options.addAll(List.of("ses", "hiz", "dunya", "reload"));
