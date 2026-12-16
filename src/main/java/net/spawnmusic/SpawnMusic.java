@@ -1,3 +1,4 @@
+
 package net.spawnmusic;
 
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
@@ -27,25 +28,59 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * SpawnMusic: belirlenen dunyada Jingle Bells nakaratini nota blogu sesleriyle dongude calar.
- * Folia uyumlu: ana zamanlayici global, ses her oyuncunun kendi zamanlayicisinda calinir.
- */
 public class SpawnMusic extends JavaPlugin implements TabExecutor {
 
     private static final LegacyComponentSerializer LEGACY =
             LegacyComponentSerializer.builder().character('&').hexColors().build();
 
-    /** Nakarat: harf = nota (C D E F G, 4. oktav), rakam = sure (1 = sekizlik, 2 = dortluk, 4 = ikilik, 8 = birlik). */
-    private static final String MELODY =
+    private static final String[] MELODIES = {
+            // 1 - Jingle Bells
             "E2 E2 E4 E2 E2 E4 E2 G2 C3 D1 E8 "
                     + "F2 F2 F3 F1 F2 E2 E2 E1 E1 E2 D2 D2 E2 D4 G4 "
                     + "E2 E2 E4 E2 E2 E4 E2 G2 C3 D1 E8 "
-                    + "F2 F2 F3 F1 F2 E2 E2 E1 E1 G2 G2 F2 D2 C8";
+                    + "F2 F2 F3 F1 F2 E2 E2 E1 E1 G2 G2 F2 D2 C8",
 
-    /** Nota blogu indeksi (F#3 = 0). 4. oktav: C=6, D=8, E=10, F=11, G=13. */
+            // 2 - We Wish You a Merry Christmas
+            "G2 C2 C2 D2 C2 B2 A4 "
+                    + "A2 D2 D2 E2 D2 C2 B4 "
+                    + "B2 E2 E2 F2 E2 D2 C4 "
+                    + "A2 A2 B2 A2 G2 G4 "
+                    + "G2 C2 C2 D2 C2 B2 A4 "
+                    + "A2 D2 D2 E2 D2 C2 B4 "
+                    + "B2 E2 E2 F2 E2 D2 C4 "
+                    + "A2 A2 B2 A2 G2 G8",
+
+            // 3 - Deck the Halls
+            "G2 F2 E2 D2 C2 D2 E2 C2 "
+                    + "D2 E2 F2 D2 E2 D2 C2 B2 "
+                    + "A2 B2 C2 A2 B2 C2 D2 B2 "
+                    + "C2 D2 E2 C2 D2 C2 B2 A2 "
+                    + "G2 F2 E2 D2 C2 D2 E2 C2 "
+                    + "D2 E2 F2 D2 E2 D2 C2 B2 "
+                    + "A2 B2 C2 A2 B2 C2 D2 B2 "
+                    + "C2 D2 E2 C2 D2 C2 B2 G4",
+
+            // 4 - Carol of the Bells
+            "E2 D2 E2 C2 E2 D2 E2 C2 "
+                    + "E2 D2 E2 C2 E2 D2 E2 C2 "
+                    + "G2 F2 G2 E2 G2 F2 G2 E2 "
+                    + "G2 F2 G2 E2 G2 F2 G2 E2 "
+                    + "E2 D2 E2 C2 E2 D2 E2 C2 "
+                    + "E2 D2 E2 C2 E2 D2 E2 C2 "
+                    + "G2 F2 G2 E2 G2 F2 G2 E2 "
+                    + "G2 F2 G2 E2 G2 F2 G2 E4"
+    };
+
+    private static final String[] MUSIC_NAMES = {
+            "Jingle Bells",
+            "We Wish You a Merry Christmas",
+            "Deck the Halls",
+            "Carol of the Bells"
+    };
+
     private static int noteIndex(char c) {
         return switch (c) {
             case 'C' -> 6;
@@ -53,21 +88,25 @@ public class SpawnMusic extends JavaPlugin implements TabExecutor {
             case 'E' -> 10;
             case 'F' -> 11;
             case 'G' -> 13;
+            case 'A' -> 15;
+            case 'B' -> 17;
             default -> -1;
         };
     }
 
     private final Set<UUID> disabled = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, Integer> selectedMusic = new ConcurrentHashMap<>();
     private final Object saveLock = new Object();
 
     private YamlConfiguration messages = new YamlConfiguration();
     private File dataFile;
     private ScheduledTask timer;
 
-    private int[] noteAtStep = new int[0];
-    private int totalSteps;
+    private final int[][] noteAtStep = new int[4][];
+    private final int[] totalSteps = new int[4];
+    private final long[] counters = new long[4];
+
     private int pauseSteps;
-    private long counter;
 
     private volatile String worldName = "world";
     private volatile float volume = 0.5f;
@@ -76,12 +115,11 @@ public class SpawnMusic extends JavaPlugin implements TabExecutor {
     private volatile int radius = 0;
     private volatile Sound instrument = Sound.BLOCK_NOTE_BLOCK_HARP;
 
-    // ------------------------------------------------------------------ yasam dongusu
-
     @Override
     public void onEnable() {
         saveDefaultConfig();
         getDataFolder().mkdirs();
+
         dataFile = new File(getDataFolder(), "data.yml");
         loadData();
         loadSettings();
@@ -91,6 +129,7 @@ public class SpawnMusic extends JavaPlugin implements TabExecutor {
             cmd.setExecutor(this);
             cmd.setTabCompleter(this);
         }
+
         getLogger().info("SpawnMusic etkinlestirildi. Dunya: " + worldName);
     }
 
@@ -101,31 +140,45 @@ public class SpawnMusic extends JavaPlugin implements TabExecutor {
         }
     }
 
-    // ------------------------------------------------------------------ ayarlar
-
     private void loadSettings() {
         reloadConfig();
         loadMessages();
 
         worldName = getConfig().getString("settings.world", "world");
-        volume = (float) Math.max(0, Math.min(100, getConfig().getInt("settings.volume", 50))) / 100f;
-        transpose = Math.max(-6, Math.min(6, getConfig().getInt("settings.transpose", 0)));
+        volume = (float) Math.max(0, Math.min(100,
+                getConfig().getInt("settings.volume", 50))) / 100f;
+
+        transpose = Math.max(-6, Math.min(6,
+                getConfig().getInt("settings.transpose", 0)));
+
         bell = getConfig().getBoolean("settings.bell-layer", true);
         radius = Math.max(0, getConfig().getInt("settings.radius", 0));
-        instrument = instrumentOf(getConfig().getString("settings.instrument", "HARP"));
 
-        int bpm = Math.max(60, Math.min(200, getConfig().getInt("settings.bpm", 120)));
+        instrument = instrumentOf(
+                getConfig().getString("settings.instrument", "HARP"));
+
+        int bpm = Math.max(60, Math.min(200,
+                getConfig().getInt("settings.bpm", 120)));
+
         int stepTicks = Math.max(1, Math.round(1200f / (bpm * 2f)));
-        int pauseSeconds = Math.max(0, getConfig().getInt("settings.loop-pause-seconds", 10));
+
+        int pauseSeconds = Math.max(0,
+                getConfig().getInt("settings.loop-pause-seconds", 10));
+
         pauseSteps = (pauseSeconds * 20) / stepTicks;
 
-        buildMelody();
+        buildMelodies();
 
         if (timer != null) {
             timer.cancel();
         }
-        counter = 0;
-        timer = Bukkit.getGlobalRegionScheduler().runAtFixedRate(this, task -> tick(), 20L, stepTicks);
+
+        for (int i = 0; i < counters.length; i++) {
+            counters[i] = 0;
+        }
+
+        timer = Bukkit.getGlobalRegionScheduler().runAtFixedRate(
+                this, task -> tick(), 20L, stepTicks);
     }
 
     private Sound instrumentOf(String name) {
@@ -142,32 +195,44 @@ public class SpawnMusic extends JavaPlugin implements TabExecutor {
         };
     }
 
-    private void buildMelody() {
-        String[] parts = MELODY.split(" ");
-        int total = 0;
-        for (String p : parts) {
-            total += p.charAt(1) - '0';
+    private void buildMelodies() {
+        for (int i = 0; i < MELODIES.length; i++) {
+            String[] parts = MELODIES[i].split(" ");
+            int total = 0;
+
+            for (String part : parts) {
+                total += part.charAt(1) - '0';
+            }
+
+            int[] steps = new int[total];
+            java.util.Arrays.fill(steps, -1);
+
+            int at = 0;
+
+            for (String part : parts) {
+                steps[at] = noteIndex(part.charAt(0));
+                at += part.charAt(1) - '0';
+            }
+
+            noteAtStep[i] = steps;
+            totalSteps[i] = total;
         }
-        int[] steps = new int[total];
-        java.util.Arrays.fill(steps, -1);
-        int at = 0;
-        for (String p : parts) {
-            steps[at] = noteIndex(p.charAt(0));
-            at += p.charAt(1) - '0';
-        }
-        noteAtStep = steps;
-        totalSteps = total;
     }
 
     private void loadMessages() {
         File file = new File(getDataFolder(), "messages.yml");
+
         if (!file.exists()) {
             saveResource("messages.yml", false);
         }
+
         messages = YamlConfiguration.loadConfiguration(file);
+
         try (InputStream in = getResource("messages.yml")) {
             if (in != null) {
-                messages.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8)));
+                messages.setDefaults(
+                        YamlConfiguration.loadConfiguration(
+                                new InputStreamReader(in, StandardCharsets.UTF_8)));
             }
         } catch (IOException ex) {
             getLogger().warning("Varsayilan mesajlar okunamadi: " + ex.getMessage());
@@ -185,19 +250,21 @@ public class SpawnMusic extends JavaPlugin implements TabExecutor {
 
     private void send(CommandSender to, String key, String... kv) {
         String text = msg("prefix") + " " + msg("messages." + key);
+
         for (int i = 0; i + 1 < kv.length; i += 2) {
             text = text.replace("%" + kv[i] + "%", kv[i + 1]);
         }
+
         to.sendMessage(comp(text));
     }
-
-    // ------------------------------------------------------------------ kalici veri (oyuncu ac/kapat)
 
     private void loadData() {
         if (!dataFile.exists()) {
             return;
         }
+
         YamlConfiguration y = YamlConfiguration.loadConfiguration(dataFile);
+
         for (String s : y.getStringList("disabled")) {
             try {
                 disabled.add(UUID.fromString(s));
@@ -205,16 +272,39 @@ public class SpawnMusic extends JavaPlugin implements TabExecutor {
                 getLogger().warning("Gecersiz UUID atlandi: " + s);
             }
         }
+
+        if (y.isConfigurationSection("music")) {
+            for (String s : y.getConfigurationSection("music").getKeys(false)) {
+                try {
+                    UUID id = UUID.fromString(s);
+                    int track = y.getInt("music." + s, 1);
+
+                    if (track >= 1 && track <= 4) {
+                        selectedMusic.put(id, track);
+                    }
+                } catch (IllegalArgumentException ex) {
+                    getLogger().warning("Gecersiz muzik UUID atlandi: " + s);
+                }
+            }
+        }
     }
 
     private void saveData() {
         synchronized (saveLock) {
             YamlConfiguration y = new YamlConfiguration();
+
             List<String> list = new ArrayList<>();
+
             for (UUID id : disabled) {
                 list.add(id.toString());
             }
+
             y.set("disabled", list);
+
+            for (Map.Entry<UUID, Integer> entry : selectedMusic.entrySet()) {
+                y.set("music." + entry.getKey(), entry.getValue());
+            }
+
             try {
                 y.save(dataFile);
             } catch (IOException ex) {
@@ -223,139 +313,229 @@ public class SpawnMusic extends JavaPlugin implements TabExecutor {
         }
     }
 
-    // ------------------------------------------------------------------ muzik
+    // ------------------------------------------------ muzik sistemi
 
     private void tick() {
-        int cycle = totalSteps + pauseSteps;
-        int s = (int) (counter % cycle);
-        counter++;
-        if (s >= totalSteps || noteAtStep[s] < 0) {
-            return;
+        for (int track = 1; track <= 4; track++) {
+            int index = track - 1;
+            int cycle = totalSteps[index] + pauseSteps;
+
+            int step = (int) (counters[index] % cycle);
+            counters[index]++;
+
+            if (step >= totalSteps[index] || noteAtStep[index][step] < 0) {
+                continue;
+            }
+
+            int nb = Math.max(0, Math.min(24,
+                    noteAtStep[index][step] + transpose));
+
+            float pitch = (float) Math.max(0.5,
+                    Math.min(2.0, Math.pow(2.0, (nb - 12) / 12.0)));
+
+            playToWorld(track, pitch);
         }
-        int nb = Math.max(0, Math.min(24, noteAtStep[s] + transpose));
-        float pitch = (float) Math.max(0.5, Math.min(2.0, Math.pow(2.0, (nb - 12) / 12.0)));
-        playToWorld(pitch);
     }
 
-    private void playToWorld(float pitch) {
+    private void playToWorld(int track, float pitch) {
         final String wn = worldName;
         final float vol = volume;
+
         if (vol <= 0f) {
             return;
         }
+
         final int r = radius;
         final Sound main = instrument;
         final boolean withBell = bell;
 
         for (Player p : Bukkit.getOnlinePlayers()) {
-            if (disabled.contains(p.getUniqueId())) {
+            UUID id = p.getUniqueId();
+
+            if (disabled.contains(id)) {
                 continue;
             }
+
+            if (selectedMusic.getOrDefault(id, 1) != track) {
+                continue;
+            }
+
             p.getScheduler().run(this, task -> {
-                if (!p.isOnline() || !p.getWorld().getName().equals(wn)) {
+                if (!p.isOnline()
+                        || disabled.contains(id)
+                        || selectedMusic.getOrDefault(id, 1) != track
+                        || !p.getWorld().getName().equals(wn)) {
                     return;
                 }
+
                 Location loc = p.getLocation();
+
                 if (r > 0) {
                     World w = p.getWorld();
+
                     if (loc.distanceSquared(w.getSpawnLocation()) > (double) r * r) {
                         return;
                     }
                 }
+
                 p.playSound(loc, main, SoundCategory.RECORDS, vol, pitch);
+
                 if (withBell) {
-                    p.playSound(loc, Sound.BLOCK_NOTE_BLOCK_BELL, SoundCategory.RECORDS, vol * 0.6f, pitch);
+                    p.playSound(loc, Sound.BLOCK_NOTE_BLOCK_BELL,
+                            SoundCategory.RECORDS, vol * 0.6f, pitch);
                 }
             }, null);
         }
     }
 
-    // ------------------------------------------------------------------ komutlar
+    // ------------------------------------------------ komutlar
 
     private boolean admin(CommandSender s) {
         if (!s.hasPermission("spawnmusic.admin")) {
             send(s, "no-permission");
             return false;
         }
+
         return true;
     }
 
+    private void selectMusic(CommandSender sender, int track) {
+        if (!(sender instanceof Player p)) {
+            send(sender, "player-only");
+            return;
+        }
+
+        selectedMusic.put(p.getUniqueId(), track);
+        disabled.remove(p.getUniqueId());
+        saveData();
+
+        p.sendMessage(comp(
+                "&#F6BD4Dᴍᴜᴢɪᴋ &7» &#E3952D" + MUSIC_NAMES[track - 1]
+                        + " &#F6BD4Dᴄᴀʟɪɴɪʏᴏʀ!"));
+    }
+
     @Override
-    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+    public boolean onCommand(CommandSender sender, Command command,
+                              String label, String[] args) {
+
+        String sub = args.length == 0
+                ? "" : args[0].toLowerCase(Locale.ROOT);
+
         switch (sub) {
+            case "1", "2", "3", "4" -> {
+                selectMusic(sender, Integer.parseInt(sub));
+            }
+
             case "ac", "kapat" -> {
                 if (!(sender instanceof Player p)) {
                     send(sender, "player-only");
                     return true;
                 }
+
                 if (sub.equals("ac")) {
                     disabled.remove(p.getUniqueId());
-                    send(sender, "enabled");
+                    p.sendMessage(comp("&#F6BD4Dᴍᴜᴢɪᴋ &7» &#E3952Dᴍᴜᴢɪᴋ ᴀᴄɪʟᴅɪ!"));
                 } else {
                     disabled.add(p.getUniqueId());
-                    send(sender, "disabled");
+                    p.sendMessage(comp("&#F6BD4Dᴍᴜᴢɪᴋ &7» &#D65F00ᴍᴜᴢɪᴋ ᴋᴀᴘᴀᴛɪʟᴅɪ!"));
                 }
+
                 saveData();
             }
+
             case "ses" -> {
                 if (!admin(sender)) {
                     return true;
                 }
+
                 Integer v = args.length >= 2 ? parseInt(args[1]) : null;
+
                 if (v == null || v < 0 || v > 100) {
                     send(sender, "invalid-number", "range", "0-100");
                     return true;
                 }
+
                 getConfig().set("settings.volume", v);
                 saveConfig();
                 volume = v / 100f;
+
                 send(sender, "volume-set", "volume", String.valueOf(v));
             }
+
             case "hiz" -> {
                 if (!admin(sender)) {
                     return true;
                 }
+
                 Integer v = args.length >= 2 ? parseInt(args[1]) : null;
+
                 if (v == null || v < 60 || v > 200) {
                     send(sender, "invalid-number", "range", "60-200");
                     return true;
                 }
+
                 getConfig().set("settings.bpm", v);
                 saveConfig();
                 loadSettings();
+
                 send(sender, "bpm-set", "bpm", String.valueOf(v));
             }
+
             case "dunya" -> {
                 if (!admin(sender)) {
                     return true;
                 }
+
                 if (args.length < 2 || Bukkit.getWorld(args[1]) == null) {
                     send(sender, "world-not-found");
                     return true;
                 }
+
                 getConfig().set("settings.world", args[1]);
                 saveConfig();
                 worldName = args[1];
+
                 send(sender, "world-set", "world", args[1]);
             }
+
             case "reload" -> {
                 if (!admin(sender)) {
                     return true;
                 }
+
                 loadSettings();
                 send(sender, "reloaded");
             }
+
             default -> {
-                boolean on = !(sender instanceof Player p) || !disabled.contains(p.getUniqueId());
-                send(sender, "status", "world", worldName, "volume", String.valueOf(Math.round(volume * 100)),
+                boolean on = !(sender instanceof Player p)
+                        || !disabled.contains(p.getUniqueId());
+
+                int track = sender instanceof Player p
+                        ? selectedMusic.getOrDefault(p.getUniqueId(), 1) : 1;
+
+                send(sender, "status",
+                        "world", worldName,
+                        "volume", String.valueOf(Math.round(volume * 100)),
                         "state", msg(on ? "labels.on" : "labels.off"));
+
+                sender.sendMessage(comp(
+                        "&#F6BD4Dᴍᴇᴠᴄᴜᴛ ᴍᴜᴢɪᴋ: &#E3952D"
+                                + MUSIC_NAMES[track - 1]));
+
+                sender.sendMessage(comp(
+                        "&#F6BD4D/muzik 1-4 &7| &#F6BD4D/muzik ac &7| &#D65F00/muzik kapat"));
+
                 String[] lines = msg("messages.help").split("\n");
+
                 for (String line : lines) {
-                    sender.sendMessage(comp(line));
+                    if (!line.isEmpty()) {
+                        sender.sendMessage(comp(line));
+                    }
                 }
             }
         }
+
         return true;
     }
 
@@ -368,27 +548,39 @@ public class SpawnMusic extends JavaPlugin implements TabExecutor {
     }
 
     @Override
-    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+    public List<String> onTabComplete(CommandSender sender, Command command,
+                                      String alias, String[] args) {
+
         List<String> out = new ArrayList<>();
+
         if (args.length == 1) {
             String typed = args[0].toLowerCase(Locale.ROOT);
-            List<String> options = new ArrayList<>(List.of("ac", "kapat"));
+
+            List<String> options = new ArrayList<>(
+                    List.of("1", "2", "3", "4", "ac", "kapat"));
+
             if (sender.hasPermission("spawnmusic.admin")) {
                 options.addAll(List.of("ses", "hiz", "dunya", "reload"));
             }
-            for (String o : options) {
-                if (o.startsWith(typed)) {
-                    out.add(o);
+
+            for (String option : options) {
+                if (option.startsWith(typed)) {
+                    out.add(option);
                 }
             }
-        } else if (args.length == 2 && args[0].equalsIgnoreCase("dunya") && sender.hasPermission("spawnmusic.admin")) {
+        } else if (args.length == 2
+                && args[0].equalsIgnoreCase("dunya")
+                && sender.hasPermission("spawnmusic.admin")) {
+
             String typed = args[1].toLowerCase(Locale.ROOT);
+
             for (World w : Bukkit.getWorlds()) {
                 if (w.getName().toLowerCase(Locale.ROOT).startsWith(typed)) {
                     out.add(w.getName());
                 }
             }
         }
+
         return out;
     }
 }
